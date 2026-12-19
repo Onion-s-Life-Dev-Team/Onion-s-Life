@@ -359,7 +359,6 @@ add([fixed(), z(700)])
 //}
 var rEnabled = true
 var lvlWidth = 0;
-var jumpCount = 0;
 var offsetX = 0;
 var slctId = 0;
 // Set a high score cookie
@@ -806,19 +805,21 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     onion.move(invert ? -distance : distance, 0);
   }
 
-  // Setup mobile controls with performance monitoring
-  const touchControlsSetup = registerTouchControls(
+  // Setup mobile controls (joystick + jump; DOM-level multi-touch).
+  // performJump is a hoisted function declaration defined below; safe to
+  // reference here because touch events only fire after scene setup.
+  const touchControlsSetup = registerTouchControls({
     onion,
     moveOnion,
+    performJump,
     levelId,
     setHighLevel,
     rEnabled,
     music,
     applyRandomEffects,
     continuouslyChangeEffects,
-    jumpCount,
-    () => playerDead,
-  );
+    isPlayerDead: () => playerDead,
+  });
 
   // Setup mobile performance monitoring for touch devices
   let mobilePerformanceMonitor = null;
