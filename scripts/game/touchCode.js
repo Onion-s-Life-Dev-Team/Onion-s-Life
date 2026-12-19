@@ -63,7 +63,8 @@ export default function registerTouchControls({
   // UI out of physics entirely. All tagged "touchUI" (tests probe this). ---
   add([
     circle(STICK_RADIUS),
-    color(0, 0, 0, 0.25),
+    color(0, 0, 0),
+    opacity(0.25),
     fixed(),
     pos(STICK_CENTER.x, STICK_CENTER.y),
     anchor("center"),
@@ -71,7 +72,8 @@ export default function registerTouchControls({
   ]);
   const stickKnob = add([
     circle(KNOB_RADIUS),
-    color(255, 255, 255, 0.7),
+    color(255, 255, 255),
+    opacity(0.7),
     fixed(),
     pos(STICK_CENTER.x, STICK_CENTER.y),
     anchor("center"),
