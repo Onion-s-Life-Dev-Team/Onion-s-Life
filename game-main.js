@@ -848,18 +848,23 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     }));
   }
 
+  // Shared jump logic — keyboard and touch controls both route through this.
+  // waterAreas (above) is initialized during scene setup; touch events can
+  // only fire after setup completes, so lazy reads here are safe.
+  function performJump() {
+    if (playerDead || !onion.exists()) return;
+    play("jump");
+    if (levelId == 32 && !isOnionInWater(onion, waterAreas)) {
+      onion.jump();
+    } else if (canDoubleJump && !isOnionInWater(onion, waterAreas)) {
+      onion.doubleJump();
+    }
+    sendOnionPosition(channel, userID, onion.pos.x, onion.pos.y, levelId);
+    myCoords = { x: onion.pos.x, y: onion.pos.y, level: levelId };
+  }
+
   for (const jumpKey of ["up", "w", "space"]) {
-    onKeyPress(jumpKey, () => {
-      if (playerDead || !onion.exists()) return;
-      play("jump")
-      if (levelId == 32 && !isOnionInWater(onion, waterAreas)) {
-        onion.jump()
-      } else if (canDoubleJump && !isOnionInWater(onion, waterAreas)) {
-        onion.doubleJump()
-      }
-      sendOnionPosition(channel, userID, onion.pos.x, onion.pos.y, levelId);
-      myCoords = { x: onion.pos.x, y: onion.pos.y, level: levelId };
-    })
+    onKeyPress(jumpKey, () => performJump());
   }
 
 
