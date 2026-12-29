@@ -5,6 +5,7 @@ import registerTouchControls from "./scripts/game/touchCode.js";
 import { setupMobilePerformance } from "./scripts/game/performanceDirector.js";
 import { setupCloudBackground } from "./scripts/game/cloudBackground.js";
 import loadAssets from "./scripts/core/assets.js";
+import { uiScale } from "./scripts/core/uiScale.js";
 import { handleAchievementCollision, checkAchievements, hasAchievement } from "./scripts/core/achievement.js";
 import { addCoin, retrieveCoins, storeCoins } from "./scripts/core/coinManager.js";
 import { hasSkin, saveSkin } from "./scripts/core/skinManager.js";
@@ -570,11 +571,11 @@ scene("game", ({ levelId, coins } = {
 
   // The rest of your code remains unchanged
   if (add([
-    text(displayLevel, { size: 64 }),
+    text(displayLevel, { size: Math.round(64 * uiScale()) }),
     color(255, 255 - notRColor, 255 - notRColor),
     fixed(),
     z(1),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ])) {
     // Any additional logic if needed
   }
@@ -970,8 +971,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     destroy(winSpin)
     //print text to the screen for five seconds that you have a win spin
     const winSpinText = add([
-      text("You have a Win Spin!", { align: "center", size: 30 }),
-      pos(width() - 475, 50),
+      text("You have a Win Spin!", { align: "center", size: Math.round(30 * uiScale()) }),
+      pos(width() - 475 * uiScale(), 50 * uiScale()),
       color(255, 255, 0),
       fixed(),
       z(1),
@@ -1042,8 +1043,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     if (shownYouLose == false) {
       shownYouLose = true
       add([
-        text("You Lose", { size: 48 }),
-        pos(width() / 2, height() / 2 - 20),
+        text("You Lose", { size: Math.round(48 * uiScale()) }),
+        pos(width() / 2, height() / 2 - 20 * uiScale()),
         anchor("center"),
         fixed(),
         z(1),
@@ -1052,9 +1053,9 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
       // Can someone figure out how to get the pos of this correct
 
       add([
-        text("Press 'R' to restart", { size: 30 }),
+        text("Press 'R' to restart", { size: Math.round(30 * uiScale()) }),
         fixed(),
-        pos(width() / 2, height() / 2 + 25),
+        pos(width() / 2, height() / 2 + 25 * uiScale()),
         anchor("center"),
         z(1),
       ])
@@ -1063,8 +1064,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     sendDeathMessage(channel, userID);
   }
   const score = add([
-    text("Score: 0"),
-    pos(40, 115),
+    text("Score: 0", { size: Math.round(36 * uiScale()) }), // 36 = kaplay's default text size, verified at runtime
+    pos(40 * uiScale(), 115 * uiScale()),
     { value: 0 },
     fixed(),
   ])
@@ -1232,7 +1233,7 @@ scene("title", () => {
     "start",
     fixed(),
     area(),
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     anchor("center"),
     pos(width() / 2, height() * 0.9),
   ])
@@ -1240,21 +1241,21 @@ scene("title", () => {
   const lvlSelect = add([
     sprite("lvlSelect"),
     "lvlSelect",
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     fixed(),
     area(),
     anchor("center"),
-    pos(width() / 2 + 300, height() * 0.9),
+    pos(width() / 2 + 300 * uiScale(), height() * 0.9),
   ])
 
   const skinsBtn = add([
     sprite("skinsBtn"),
     "skins",
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     fixed(),
     area(),
     anchor("center"),
-    pos(width() / 2 - 300, height() * 0.9),
+    pos(width() / 2 - 300 * uiScale(), height() * 0.9),
   ])
 
   onClick("skins", () => {
@@ -1263,12 +1264,12 @@ scene("title", () => {
 
   const achBtn = add([
     sprite("achBtn"),
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     "ach",
     fixed(),
     area(),
     anchor("center"),
-    pos(width() / 2 - 450, height() * 0.9),
+    pos(width() / 2 - 450 * uiScale(), height() * 0.9),
   ])
 
   onClick("ach", () => {
@@ -1280,9 +1281,9 @@ scene("title", () => {
     "winSpin",
     fixed(),
     area(),
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     anchor("center"),
-    pos(width() / 2 + 450, height() * 0.9),
+    pos(width() / 2 + 450 * uiScale(), height() * 0.9),
   ])
 
   onClick("winSpin", () => {
@@ -1336,8 +1337,12 @@ scene("title", () => {
   add([
     // list of components
     sprite("bigonion"),
-    scale(0.5),
-    pos(width() / 2 - 115, height() / 2 - 126),
+    scale(0.5 * uiScale()),
+    anchor("center"),
+    // +25 keeps the mascot's composition (slightly below center, overlapping
+    // PLAY) proportional at every scale — the old -126 top-left offset was
+    // exact center minus 25.5px.
+    pos(width() / 2, height() / 2 + 25 * uiScale()),
   ])
 
   onKeyPress('p', () => {
@@ -1364,11 +1369,13 @@ scene("select", () => {
   if (slctId == highestId) {
     add([
       sprite("lockedarrowr"),
-      pos(width() * 0.65 - 32, height() / 2 - 64),
+      scale(uiScale()),
+      pos(width() * 0.65 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
     ])
     add([
       sprite("lockedarrowr"),
-      pos(width() * 0.8 - 32, height() / 2 - 64),
+      scale(uiScale()),
+      pos(width() * 0.8 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
     ])
   }
 
@@ -1381,6 +1388,7 @@ scene("select", () => {
     sprite("lvlbtn"),
     "btn",
     anchor("center"),
+    scale(uiScale()),
     pos(width() / 2, height() / 2),
     area(),
 
@@ -1388,6 +1396,7 @@ scene("select", () => {
 
   const backKeybind = add([
     sprite("keyboardB"),
+    scale(uiScale()),
     pos(width() * 0.02, height() * 0.9)
   ])
 
@@ -1407,12 +1416,12 @@ scene("select", () => {
 
   add([
     text(slctId, {
-      size: 150,
+      size: Math.round(150 * uiScale()),
       width: lvlWidth,
       height: 180,
     }),
     anchor("center"),
-    pos(width() / 2 + offsetX, height() / 2),
+    pos(width() / 2 + offsetX * uiScale(), height() / 2),
   ])
   //touchscreen
   const leftArrow = add([
@@ -1420,28 +1429,32 @@ scene("select", () => {
     "l",
 
     area({ scale: 2, }),
-    pos(width() * 0.35 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.35 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ])
   if (slctId < highestId) {
     add([
       sprite("arrowr"),
       "r",
       area({ scale: 2, }),
-      pos(width() * 0.65 - 32, height() / 2 - 64),
+      scale(uiScale()),
+      pos(width() * 0.65 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
     ])
   }
   add([
     sprite("arrowl"),
     "sl",
     area({ scale: 2, }),
-    pos(width() * 0.2 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.2 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ])
   if (slctId < highestId) {
     add([
       sprite("arrowr"),
       "sr",
       area({ scale: 2, }),
-      pos(width() * 0.8 - 32, height() / 2 - 64),
+      scale(uiScale()),
+      pos(width() * 0.8 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
     ])
   }
   if (isTouchscreen()) {
@@ -1521,9 +1534,9 @@ scene("select", () => {
   })
 
   add([
-    text("Level Select", { size: 64 }),
+    text("Level Select", { size: Math.round(64 * uiScale()) }),
     fixed(),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ])
 })
 
@@ -1533,28 +1546,28 @@ scene("credits", () => {
   })
 
   add([
-    text("Credits"),
-    pos(80, height() * 0.05),
+    text("Credits", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.05),
   ])
   add([
-    text("Neal - Lead Developer"),
-    pos(80, height() * 0.35),
+    text("Neal - Lead Developer", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.35),
   ])
   add([
-    text("Romeo - Lead Level Designer"),
-    pos(80, height() * 0.45),
+    text("Romeo - Lead Level Designer", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.45),
   ])
   add([
-    text("Caleb - Lead UI Designer"),
-    pos(80, height() * 0.55),
+    text("Caleb - Lead UI Designer", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.55),
   ])
   add([
-    text("Eli - Lead App Developer"),
-    pos(80, height() * 0.65),
+    text("Eli - Lead App Developer", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.65),
   ])
   add([
-    text("Stanley - Lead Optimization Developer"),
-    pos(80, height() * 0.75),
+    text("Stanley - Lead Optimization Developer", { size: Math.round(36 * uiScale()) }),
+    pos(80 * uiScale(), height() * 0.75),
   ])
 })
 
@@ -1565,15 +1578,15 @@ scene("credits", () => {
 scene("name", () => {
 
   add([
-    text("Name", { size: 64 }),
+    text("Name", { size: Math.round(64 * uiScale()) }),
     fixed(),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ])
 
   const nameInput = add([
     // list of components
     text(""),
-    pos(width() / 2 - 128, height() / 2 - 128),
+    pos(width() / 2 - 128 * uiScale(), height() / 2 - 128 * uiScale()),
     area(),
     fixed(),
   ])
@@ -1583,17 +1596,17 @@ scene("name", () => {
   })
 
   const input = add([
-    pos(40, 200),
+    pos(40 * uiScale(), 200 * uiScale()),
     // Render text with the text() component
     text("Type! And try arrow keys!", {
       // It'll wrap to next line if the text width exceeds the width option specified here
-      width: width() - 40 * 2,
+      width: width() - 40 * 2 * uiScale(),
       // The height of character
-      size: 40,
+      size: Math.round(40 * uiScale()),
       // Text alignment ("left", "center", "right", default "left")
       align: "center",
-      lineSpacing: 8,
-      letterSpacing: 4,
+      lineSpacing: 8 * uiScale(),
+      letterSpacing: 4 * uiScale(),
       // Transform each character for special effects
       transform: (idx) => ({
         color: hsl2rgb((time() * 0.2 + idx * 0.1) % 1, 0.7, 0.8),
@@ -1661,14 +1674,15 @@ scene("skins", () => {
   });
 
   add([
-    text("Customization", { size: 64 }),
+    text("Customization", { size: Math.round(64 * uiScale()) }),
     color(255, 255, 255),
     fixed(),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ]);
 
   const backKeybind = add([
     sprite("keyboardB"),
+    scale(uiScale()),
     pos(width() * 0.02, height() * 0.9)
   ]);
 
@@ -1680,14 +1694,15 @@ scene("skins", () => {
   add([
     sprite("lvlbtn"),
     "btn",
-    pos(width() / 2 - 128, height() / 2 - 128),
+    scale(uiScale()),
+    pos(width() / 2 - 128 * uiScale(), height() / 2 - 128 * uiScale()),
     area(),
   ]);
 
   add([
     sprite("packBtn"),
     "packs",
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     fixed(),
     area(),
     anchor("center"),
@@ -1700,11 +1715,12 @@ scene("skins", () => {
 
   add([
     sprite("coin"),
+    scale(uiScale()),
     pos(width() * 0.8, height() * 0.05),
   ])
 
   add([
-    text(coins),
+    text(coins, { size: Math.round(36 * uiScale()) }),
     pos(width() * 0.85, height() * 0.05),
   ])
 
@@ -1716,7 +1732,8 @@ scene("skins", () => {
   const showOnionSprite = () => add([
     sprite(currentSkin),
     "btn",
-    pos(width() / 2 - 38, height() / 2 - 50),
+    scale(uiScale()),
+    pos(width() / 2 - 38 * uiScale(), height() / 2 - 50 * uiScale()),
     area(),
   ]);
 
@@ -1734,13 +1751,13 @@ scene("skins", () => {
       add([
         sprite("skinsBtn"),
         "btn",
-        scale(0.421875),
+        scale(0.421875 * uiScale()),
         pos(width() / 2, height() / 2),
         area(),
         anchor("center"),
       ]);
       add([
-        text("An achievement is required...", { size: 40 }),
+        text("An achievement is required...", { size: Math.round(40 * uiScale()) }),
         pos(width() / 2, height() * 0.7),
         anchor("center"),
       ]);
@@ -1755,16 +1772,16 @@ scene("skins", () => {
       anchor("center"),
     ]);
     if (hasSkin(currentSkin)) {
-      actionBtn.scale = 0.421875;
+      actionBtn.scale = 0.421875 * uiScale();
       actionBtn.add([
-        text("Bought", { size: 64 }),
+        text("Bought", { size: Math.round(64 * uiScale()) }),
         scale(2.37037037037),
         fixed(),
         anchor("center"),
       ]);
     } else {
       actionBtn.add([
-        text(`$${price.toLocaleString()}`, { size: 64 }),
+        text(`$${price.toLocaleString()}`, { size: Math.round(64 * uiScale()) }),
         fixed(),
         anchor("center"),
       ]);
@@ -1779,14 +1796,16 @@ scene("skins", () => {
     sprite("arrowl"),
     "l",
     area({ scale: 2 }),
-    pos(width() * 0.3 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.3 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ]);
 
   add([
     sprite("arrowr"),
     "r",
     area({ scale: 2 }),
-    pos(width() * 0.7 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.7 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ]);
 
   onClick("r", () => {
@@ -1828,35 +1847,36 @@ scene("multiplayer", () => {
   })
 
   add([
-    text("Multiplayer", { size: 120 }),
+    text("Multiplayer", { size: Math.round(120 * uiScale()) }),
     color(255, 255, 255),
     fixed(),
-    pos(width() / 2 - 395, height() * 0.05),
+    pos(width() / 2 - 395 * uiScale(), height() * 0.05),
   ])
 
   add([
     // list of components
     sprite("lvlbtn"),
     "btn",
-    pos(width() / 2 - 128, height() / 2 - 128),
+    scale(uiScale()),
+    pos(width() / 2 - 128 * uiScale(), height() / 2 - 128 * uiScale()),
     area(),
 
   ])
   if (multiplayerEnabled) {
     add([
       // list of components
-      text("ON", { size: 100 }),
+      text("ON", { size: Math.round(100 * uiScale()) }),
       "txt",
-      pos(width() / 2 - 56, height() / 2 - 34),
+      pos(width() / 2 - 56 * uiScale(), height() / 2 - 34 * uiScale()),
       area(),
 
     ])
   } else {
     add([
       // list of components
-      text("OFF", { size: 100 }),
+      text("OFF", { size: Math.round(100 * uiScale()) }),
       "txt",
-      pos(width() / 2 - 86, height() / 2 - 34),
+      pos(width() / 2 - 86 * uiScale(), height() / 2 - 34 * uiScale()),
       area(),
       "onOff"
     ])
@@ -1867,14 +1887,16 @@ scene("multiplayer", () => {
     "l",
 
     area({ scale: 2, }),
-    pos(width() * 0.3 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.3 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ])
 
   add([
     sprite("arrowr"),
     "r",
     area({ scale: 2, }),
-    pos(width() * 0.7 - 32, height() / 2 - 64),
+    scale(uiScale()),
+    pos(width() * 0.7 - 32 * uiScale(), height() / 2 - 64 * uiScale()),
   ])
 
   onClick("r", () => {
@@ -1898,19 +1920,19 @@ scene("winSpins", () => {
   let isPrizeReady = false; // Flag to check if prize is ready to be accepted
 
   add([
-    text("WinSpins", { size: 64 }),
-    pos(40, 40),
+    text("WinSpins", { size: Math.round(64 * uiScale()) }),
+    pos(40 * uiScale(), 40 * uiScale()),
   ]);
 
   const spinCount = add([
-    text(`Available Spins: ${spins}`, { size: 48 }),
-    pos(40, 120),
+    text(`Available Spins: ${spins}`, { size: Math.round(48 * uiScale()) }),
+    pos(40 * uiScale(), 120 * uiScale()),
   ]);
 
   const underPrizeBtn = add([
     sprite("lvlbtn"),
     pos(width() / 2, height() / 2),
-    scale(1.15),
+    scale(1.15 * uiScale()),
     area(),
     anchor("center"),
     "underPrizeBtn",
@@ -1918,19 +1940,20 @@ scene("winSpins", () => {
 
   const prizeSprite = add([
     sprite("invisdanger"),
+    scale(uiScale()),
     pos(width() / 2, height() / 2),
     anchor("center"),
   ]);
 
   underPrizeBtn.prizeText = add([
-    text("SPIN", { size: 40 }),
+    text("SPIN", { size: Math.round(40 * uiScale()) }),
     pos(width() / 2, height() / 2),
     anchor("center"),
   ]);
 
   underPrizeBtn.collectText = add([
-    text("", { size: 20 }),
-    pos(width() / 2, height() / 2 + 40),
+    text("", { size: Math.round(20 * uiScale()) }),
+    pos(width() / 2, height() / 2 + 40 * uiScale()),
     anchor("center"),
   ]);
 
@@ -1976,8 +1999,8 @@ scene("winSpins", () => {
             underPrizeBtn.prizeText.text = "WINSPIN";
             break;
         }
-        underPrizeBtn.prizeText.pos = vec2(underPrizeBtn.prizeText.pos.x, (prizeSprite.height / 2) + (height() / 2) + 40);
-        underPrizeBtn.collectText.pos = vec2(underPrizeBtn.collectText.pos.x, (prizeSprite.height / 2) + (height() / 2) + 80);
+        underPrizeBtn.prizeText.pos = vec2(underPrizeBtn.prizeText.pos.x, (prizeSprite.height / 2) * uiScale() + (height() / 2) + 40 * uiScale());
+        underPrizeBtn.collectText.pos = vec2(underPrizeBtn.collectText.pos.x, (prizeSprite.height / 2) * uiScale() + (height() / 2) + 80 * uiScale());
         underPrizeBtn.collectText.text = "COLLECT";
         spinCount.text = `Available Spins: ${getWinSpins()}`;
         isSpinning = false; // Reset spinning flag to false
@@ -2020,10 +2043,10 @@ scene("achievements", () => {
     go("title");
   })
   add([
-    text("Achievements", { size: 64 }),
+    text("Achievements", { size: Math.round(64 * uiScale()) }),
     color(255, 255, 255),
     fixed(),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ])
   
   //for each sprite in checkAchievements(), add a sprite with the achievement
@@ -2033,22 +2056,22 @@ scene("achievements", () => {
   for (let achievement of checkAchievements()) {
     var achSprite = add([
       sprite(achievement.sprite),
-      scale(2),
-      pos(20 + (index * 150), height() / 2 - 128),
+      scale(2 * uiScale()),
+      pos((20 + (index * 150)) * uiScale(), height() / 2 - 128 * uiScale()),
     ])
     var achName = add([
       text(achievement.name, {
-        width: 64 * 2,
-        size: 30,
+        width: 64 * 2 * uiScale(),
+        size: Math.round(30 * uiScale()),
       }),
-      pos(20 + (index * 150), achSprite.pos.y + 140),
+      pos((20 + (index * 150)) * uiScale(), achSprite.pos.y + 140 * uiScale()),
     ])
     add([
       text(achievement.description, {
-        width: 64 * 2,
-        size: 15,
+        width: 64 * 2 * uiScale(),
+        size: Math.round(15 * uiScale()),
       }),
-      pos(20 + (index * 150), achSprite.pos.y + 160 + (achName.text.length * 10)),
+      pos((20 + (index * 150)) * uiScale(), achSprite.pos.y + (160 + (achName.text.length * 10)) * uiScale()),
     ])
     index++;
   }
@@ -2067,14 +2090,15 @@ scene("packs", () => {
   });
 
   add([
-    text("Featured Packs", { size: 64 }),
+    text("Featured Packs", { size: Math.round(64 * uiScale()) }),
     color(255, 255, 255),
     fixed(),
-    pos(40, 40),
+    pos(40 * uiScale(), 40 * uiScale()),
   ]);
 
   const backKeybind = add([
     sprite("keyboardB"),
+    scale(uiScale()),
     pos(width() * 0.02, height() * 0.9)
   ]);
 
@@ -2084,10 +2108,10 @@ scene("packs", () => {
   ]);
 
   const statusText = add([
-    text("Loading featured packs...", { size: 32 }),
+    text("Loading featured packs...", { size: Math.round(32 * uiScale()) }),
     color(255, 255, 255),
     fixed(),
-    pos(40, 130),
+    pos(40 * uiScale(), 130 * uiScale()),
   ]);
 
   function setStatus(message) {
@@ -2102,31 +2126,31 @@ scene("packs", () => {
   // Featured rows are created up front so their click handlers are registered with
   // the scene. Text and button state are filled in once the manifests arrive.
   const rowViews = FEATURED_PACK_URLS.map((_, index) => {
-    const y = 200 + index * 140;
+    const y = (200 + index * 140) * uiScale();
     const title = add([
-      text("Loading...", { size: 32, width: width() * 0.7 }),
+      text("Loading...", { size: Math.round(32 * uiScale()), width: width() * 0.7 }),
       color(255, 255, 255),
       fixed(),
-      pos(60, y),
+      pos(60 * uiScale(), y),
     ]);
     const desc = add([
-      text("", { size: 24, width: width() * 0.6 }),
+      text("", { size: Math.round(24 * uiScale()), width: width() * 0.6 }),
       color(255, 255, 255),
       fixed(),
-      pos(60, y + 44),
+      pos(60 * uiScale(), y + 44 * uiScale()),
     ]);
-    const buttonPos = vec2(width() * 0.85, y + 40);
+    const buttonPos = vec2(width() * 0.85, y + 40 * uiScale());
     const applyBtn = add([
       sprite("blankBtn"),
       `packApply-${index}`,
-      scale(0.421875),
+      scale(0.421875 * uiScale()),
       fixed(),
       area(),
       anchor("center"),
       pos(buttonPos),
     ]);
     const applyLabel = add([
-      text("", { size: 24 }),
+      text("", { size: Math.round(24 * uiScale()) }),
       fixed(),
       anchor("center"),
       pos(buttonPos),
@@ -2168,7 +2192,7 @@ scene("packs", () => {
   add([
     sprite("packUpBtn"),
     "packCustom",
-    scale(0.421875),
+    scale(0.421875 * uiScale()),
     fixed(),
     area(),
     anchor("center"),

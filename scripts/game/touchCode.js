@@ -1,20 +1,4 @@
-// Mobile touch controls for the game scene: a docked joystick (bottom-left),
-// a single jump button (bottom-right), and a utility row top-right
-// (DJ / restart / home).
-//
-// Input model: DOM-level touch listeners on the game canvas with per-finger
-// `identifier` tracking. kaplay's built-in onTouchStart/onTouchEnd are a
-// single stream (one global "pressed button" state), which is why the old
-// controls could not move and jump at the same time. Raw DOM listeners let
-// each finger act independently: hold the joystick, tap jump with another.
-//
-// Lifecycle: kaplay-managed events (onUpdate) and objects die with the
-// scene, but DOM listeners on the canvas are NOT kaplay-managed — the canvas
-// outlives scenes. `cleanup` removes them and is called from:
-//   - the restart/home buttons, before navigating away;
-//   - the returned destroy() (the r-key path in game-main.js);
-//   - defensively at the top of the next registration (module-level
-//     activeCleanup), so no navigation path can leak or stack listeners.
+import { uiScale } from "../core/uiScale.js";
 
 // Handle to the live instance's cleanup, so re-entering the game scene
 // always removes the previous instance's canvas listeners first.
@@ -52,21 +36,27 @@ export default function registerTouchControls({
   };
 
   // --- Layout (defaults; tune by feel) ---
-  const STICK_CENTER = vec2(width() * 0.16, height() * 0.72);
-  const STICK_RADIUS = 90;
-  const GRAB_RADIUS = STICK_RADIUS * 1.3;
-  const KNOB_RADIUS = 36;
+  // UI scales with the viewport (menus designed for a ~720px-tall screen;
+  // see scripts/core/uiScale.js). MAX_MOVE is world-space gameplay speed
+  // and deliberately does NOT scale.
+  const s = uiScale();
+  // Dynamic joystick: no fixed position — a press anywhere left of
+  // STICK_ZONE_X spawns the stick under the finger. Every button lives on
+  // the right half, so the zones can't conflict.
+  const STICK_ZONE_X = width() * 0.5;
+  const STICK_RADIUS = 120 * s;
+  const KNOB_RADIUS = 60 * s;
   const DEAD_ZONE = 0.25; // fraction of STICK_RADIUS
-  const MAX_MOVE = 400; // matches the old held-arrow speed
+  const MAX_MOVE = 400; // world units — gameplay speed, unscaled
 
   // --- Touch UI: no area() components — manual hit-testing keeps the touch
   // UI out of physics entirely. All tagged "touchUI" (tests probe this). ---
-  add([
+  const stickBase = add([
     circle(STICK_RADIUS),
     color(0, 0, 0),
     opacity(0.25),
     fixed(),
-    pos(STICK_CENTER.x, STICK_CENTER.y),
+    pos(0, 0),
     anchor("center"),
     "touchUI",
   ]);
@@ -75,36 +65,43 @@ export default function registerTouchControls({
     color(255, 255, 255),
     opacity(0.7),
     fixed(),
-    pos(STICK_CENTER.x, STICK_CENTER.y),
+    pos(0, 0),
     anchor("center"),
     "touchUI",
   ]);
+  // Hidden until a press spawns them, parked at (0,0) until then — pos(0,0)
+  // attaches the pos component (without it, obj.pos writes do nothing) and
+  // the grab handler repositions both to the touch point. There is no
+  // hidden() component in alpha.27 — obj.hidden is a plain flag the renderer
+  // checks (same pattern as performanceDirector.js).
+  stickBase.hidden = true;
+  stickKnob.hidden = true;
   const jump = add([
     sprite("jumpbutton"),
     fixed(),
     pos(width() * 0.8, height() * 0.8),
-    scale(2),
+    scale(3 * s),
     "touchUI",
   ]);
   const restart = add([
     sprite("restart"),
     fixed(),
     pos(width() * 0.8, height() * 0.15),
-    scale(2),
+    scale(3 * s),
     "touchUI",
   ]);
   const home = add([
     sprite("home"),
     fixed(),
     pos(width() * 0.9, height() * 0.15),
-    scale(2),
+    scale(3 * s),
     "touchUI",
   ]);
   const dj = add([
     sprite("dj"),
     fixed(),
     pos(width() * 0.7, height() * 0.15),
-    scale(2),
+    scale(3 * s),
     "touchUI",
   ]);
   const djHome = { x: dj.pos.x, y: dj.pos.y };
@@ -118,22 +115,23 @@ export default function registerTouchControls({
 
   // --- Input state ---
   // stick.dir: -1 left / 0 none / 1 right; stick.strength: 0..1 (proportional)
-  const stick = { id: null, dir: 0, strength: 0 };
+  // stick.cx/cy: where the current grab spawned the stick (touch-down point).
+  const stick = { id: null, dir: 0, strength: 0, cx: 0, cy: 0 };
   // identifier -> button name, for per-finger press visuals on touch end
   const pressedButtons = new Map();
 
   const updateStick = (p) => {
     // Plain arithmetic (no vec2 instance methods): clamp the offset to the
     // base circle, move the knob, map the horizontal axis past the dead zone.
-    let ox = p.x - STICK_CENTER.x;
-    let oy = p.y - STICK_CENTER.y;
+    let ox = p.x - stick.cx;
+    let oy = p.y - stick.cy;
     const len = Math.hypot(ox, oy);
     if (len > STICK_RADIUS) {
       ox = (ox / len) * STICK_RADIUS;
       oy = (oy / len) * STICK_RADIUS;
     }
     // Whole-vec2 assignment: obj.pos.x writes silently fail in alpha.25+.
-    stickKnob.pos = vec2(STICK_CENTER.x + ox, STICK_CENTER.y + oy);
+    stickKnob.pos = vec2(stick.cx + ox, stick.cy + oy);
     const horizontal = ox / STICK_RADIUS; // -1..1
     const mag = Math.abs(horizontal);
     if (mag <= DEAD_ZONE) {
@@ -149,7 +147,8 @@ export default function registerTouchControls({
     stick.id = null;
     stick.dir = 0;
     stick.strength = 0;
-    stickKnob.pos = vec2(STICK_CENTER.x, STICK_CENTER.y);
+    stickBase.hidden = true;
+    stickKnob.hidden = true;
   };
 
   // --- DJ button animation state (single persistent onUpdate, no per-press
@@ -162,6 +161,12 @@ export default function registerTouchControls({
       resetStick();
       return;
     }
+    // Visibility is a pure function of the grab: the performance director's
+    // quality sweeps cull every object with a pos by world-camera distance,
+    // which could otherwise reveal the idle stick at (0,0) or hide a grabbed
+    // one mid-drag. Re-assert every frame.
+    stickBase.hidden = stick.id === null;
+    stickKnob.hidden = stick.id === null;
     if (stick.id !== null && stick.strength > 0) {
       // moveOnion(invert, distance): invert=true moves left
       moveOnion(stick.dir < 0, MAX_MOVE * stick.strength);
@@ -171,12 +176,12 @@ export default function registerTouchControls({
       if (elapsed >= 1) {
         djAnimating = false;
         dj.angle = 0;
-        dj.scale = vec2(2);
+        dj.scale = vec2(2 * s);
         dj.pos = vec2(djHome.x, djHome.y);
       } else {
         dj.angle = elapsed * 360;
-        dj.scale = vec2(1 + Math.sin(time() * 4) * 0.2);
-        dj.pos = vec2(djHome.x + Math.sin(time() * 4) * 4, djHome.y);
+        dj.scale = vec2((1 + Math.sin(time() * 4) * 0.2) * s);
+        dj.pos = vec2(djHome.x + Math.sin(time() * 4) * 4 * s, djHome.y);
       }
     }
   });
@@ -198,12 +203,16 @@ export default function registerTouchControls({
     for (const t of e.changedTouches) {
       const p = toGameCoords(t.clientX, t.clientY);
 
-      // (a) joystick grab — generous radius, first finger wins
-      if (
-        stick.id === null &&
-        Math.hypot(p.x - STICK_CENTER.x, p.y - STICK_CENTER.y) <= GRAB_RADIUS
-      ) {
+      // (a) dynamic joystick — any press in the left half spawns the stick
+      // under the finger; first finger wins
+      if (stick.id === null && p.x <= STICK_ZONE_X) {
         stick.id = t.identifier;
+        stick.cx = p.x;
+        stick.cy = p.y;
+        // Whole-vec2 assignment: obj.pos.x writes silently fail in alpha.25+.
+        stickBase.pos = vec2(p.x, p.y);
+        stickBase.hidden = false;
+        stickKnob.hidden = false;
         updateStick(p);
         e.preventDefault();
         continue;
@@ -211,7 +220,7 @@ export default function registerTouchControls({
       // (b) jump — routes through the shared keyboard handler
       if (hitRect(jump, p)) {
         pressedButtons.set(t.identifier, "jump");
-        jump.scale = vec2(1.8);
+        jump.scale = vec2(1.8 * s);
         performJump();
         e.preventDefault();
         continue;
@@ -271,7 +280,7 @@ export default function registerTouchControls({
       // Only the jump button has a press visual; dj's scale is owned by the
       // animation (which always resets it), restart/home navigate away.
       if (pressedButtons.get(t.identifier) === "jump") {
-        jump.scale = vec2(2);
+        jump.scale = vec2(2 * s);
       }
       pressedButtons.delete(t.identifier);
     }
